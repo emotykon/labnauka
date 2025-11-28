@@ -1,0 +1,86 @@
+using System;
+using System.Linq;
+using System.Reflection;
+using System.Collections.Generic;
+
+//
+// 1. Atrybut własny
+//
+[AttributeUsage(AttributeTargets.Class | AttributeTargets.Property)]
+public class MyTagAttribute : Attribute
+{
+    public string Info { get; }
+    public MyTagAttribute(string info) => Info = info;
+}
+
+//
+// 2. Klasa abstrakcyjna + klasy pochodne
+//
+public abstract class Animal { }
+
+[MyTag("Piesek")]
+public class Dog : Animal
+{
+    [MyTag("Imię psa")]
+    public string Name { get; set; }
+}
+
+public class Cat : Animal
+{
+    public int Speed { get; set; }
+}
+
+//
+// 3. Program demonstrujący:
+// - wyszukiwanie typów z atrybutem
+// - wyszukiwanie klas dziedziczących
+// - wyszukiwanie właściwości z atrybutem
+// - sprawdzanie interfejsu generycznego
+// - SetValue()
+// 
+//
+public class Program
+{
+    static void Main()
+    {
+        var assembly = Assembly.GetExecutingAssembly();
+
+        Console.WriteLine("=== Typy oznaczone atrybutem MyTag ===");
+        var taggedTypes = assembly.GetTypes()
+            .Where(t => t.GetCustomAttribute<MyTagAttribute>() != null);
+
+        foreach (var t in taggedTypes)
+            Console.WriteLine(" - " + t.Name);
+
+        Console.WriteLine("\n=== Typy dziedziczące po Animal ===");
+        var animals = assembly.GetTypes()
+            .Where(t => t.IsSubclassOf(typeof(Animal)) && !t.IsAbstract);
+
+        foreach (var a in animals)
+            Console.WriteLine(" - " + a.Name);
+
+        Console.WriteLine("\n=== Właściwości w Dog oznaczone MyTag ===");
+        var dogProps = typeof(Dog).GetProperties()
+            .Where(p => p.GetCustomAttribute<MyTagAttribute>() != null);
+
+        foreach (var p in dogProps)
+            Console.WriteLine(" - " + p.Name);
+
+        Console.WriteLine("\n=== Czy List<int> implementuje IEnumerable<> ? ===");
+        Console.WriteLine(ImplementsGenericInterface(typeof(List<int>), typeof(IEnumerable<>)));
+
+        Console.WriteLine("\n=== SetValue() przykład ===");
+        var dog = new Dog();
+        var nameProp = typeof(Dog).GetProperty("Name");
+        nameProp.SetValue(dog, "Burek");
+        Console.WriteLine("Imię psa: " + dog.Name);
+    }
+
+    static bool ImplementsGenericInterface(Type type, Type genericInterface)
+    {
+        return type.GetInterfaces().Any(i =>
+            i.IsGenericType &&
+            i.GetGenericTypeDefinition() == genericInterface
+        );
+    }
+}
